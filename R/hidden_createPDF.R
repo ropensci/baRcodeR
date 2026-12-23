@@ -314,17 +314,55 @@ custom_create_PDF <- function(user = FALSE,
     
   }
 
-  width_margin <- page_width - width_margin * 2
-  height_margin <- page_height - height_margin * 2
-  
-  if(!is.numeric(label_width)){label_width <- width_margin/numcol}
-  if(!is.numeric(label_height)){label_height <- height_margin/numrow}
-  
-  if((type == "linear" | type == "linear2") & label_width / labelLength < 0.03)
+  printable_width <- page_width - width_margin * 2
+  printable_height <- page_height - height_margin * 2
+
+  if (numcol <= 0 || numrow <= 0) {
+    stop("numrow and numcol must be positive.")
+  }
+  if (printable_width <= 0) {
+    stop(sprintf(
+      "Printable page width must be positive (page_width %.3f in - 2 * width_margin %.3f in = %.3f in).",
+      page_width, width_margin, printable_width
+    ))
+  }
+  if (printable_height <= 0) {
+    stop(sprintf(
+      "Printable page height must be positive (page_height %.3f in - 2 * height_margin %.3f in = %.3f in).",
+      page_height, height_margin, printable_height
+    ))
+  }
+
+  if (length(label_width) == 0L || !is.numeric(label_width) || anyNA(label_width)) {
+    label_width <- printable_width / numcol
+  }
+  if (length(label_height) == 0L || !is.numeric(label_height) || anyNA(label_height)) {
+    label_height <- printable_height / numrow
+  }
+
+  if (label_width <= 0 || label_height <= 0) {
+    stop("label_width and label_height must be positive.")
+  }
+
+  fit_tol <- 1e-9
+  if (label_width * numcol > printable_width + fit_tol) {
+    stop(sprintf(
+      "Labels do not fit: %g cols x %.3f in (%.3f in) > printable width %.3f in.",
+      numcol, label_width, label_width * numcol, printable_width
+    ))
+  }
+  if (label_height * numrow > printable_height + fit_tol) {
+    stop(sprintf(
+      "Labels do not fit: %g rows x %.3f in (%.3f in) > printable height %.3f in.",
+      numrow, label_height, label_height * numrow, printable_height
+    ))
+  }
+
+  if ((type == "linear" | type == "linear2") & label_width / labelLength < 0.03)
     warning("Linear barcodes created will have bar width smaller than 0.03 inches. \n  Increase label width to make them readable by all scanners.")
-  
-  column_space <- (width_margin - label_width * numcol)/(numcol - 1)
-  row_space <- (height_margin - label_height * numrow)/(numrow - 1)
+
+  column_space <- if (numcol > 1) max(0, (printable_width - label_width * numcol) / (numcol - 1)) else 0
+  row_space <- if (numrow > 1) max(0, (printable_height - label_height * numrow) / (numrow - 1)) else 0
   
   # Viewport Setup
   ## grid for page, the layout is set up so last row and column do not include the spacers for the other columns
