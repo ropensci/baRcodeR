@@ -33,3 +33,70 @@ test_that("PDF input errors", {
                "Barcode type must be linear, linear2, matrix or matrix2")
 
 })
+
+test_that("PDF errors when label geometry does not fit printable area", {
+  pdftemp <- tempfile(fileext = ".pdf")
+  pdf_name <- tools::file_path_sans_ext(pdftemp)
+
+  expect_error(
+    custom_create_PDF(
+      Labels = c("AA", "BB", "CC"),
+      name = pdf_name,
+      type = "matrix",
+      numrow = 20,
+      numcol = 8,
+      page_width = 8.5,
+      page_height = 11,
+      width_margin = 0.25,
+      height_margin = 0.5,
+      label_width = 1,
+      label_height = 1
+    ),
+    "Labels do not fit"
+  )
+  expect_false(file.exists(pdftemp))
+
+  expect_error(
+    custom_create_PDF(
+      Labels = c("AA", "BB", "CC"),
+      name = pdf_name,
+      type = "matrix",
+      numrow = 5,
+      numcol = 9,
+      page_width = 8.5,
+      page_height = 11,
+      width_margin = 0.25,
+      height_margin = 0.5,
+      label_width = 1,
+      label_height = 1
+    ),
+    "Labels do not fit"
+  )
+  expect_false(file.exists(pdftemp))
+
+  expect_error(
+    custom_create_PDF(
+      Labels = c("AA", "BB"),
+      name = pdf_name,
+      page_width = 4,
+      width_margin = 2
+    ),
+    "Printable page width must be positive"
+  )
+  expect_false(file.exists(pdftemp))
+
+  expect_invisible(
+    custom_create_PDF(
+      Labels = c("AA", "BB"),
+      name = pdf_name,
+      numrow = 19,
+      numcol = 1,
+      page_width = 8.5,
+      page_height = 11,
+      width_margin = 0.25,
+      height_margin = 0.25
+    )
+  )
+  expect_true(file.exists(pdftemp))
+  unlink(pdftemp)
+})
